@@ -1,0 +1,458 @@
+{
+ "n_groups": 1500,
+ "n_mixed": 1498,
+ "success_rate_by_candidate": {
+  "expert": 0.9953333333333333,
+  "noise0.05": 0.352,
+  "noise0.1": 0.154,
+  "noise0.15": 0.07733333333333334,
+  "noise0.2": 0.072,
+  "noise0.3": 0.04533333333333334,
+  "noise0.4": 0.04066666666666666,
+  "stop8": 0.010666666666666666,
+  "stop12": 0.018,
+  "stop16": 0.043333333333333335,
+  "stop20": 0.184,
+  "stop23": 0.7093333333333334,
+  "speed0.7": 0.10733333333333334,
+  "speed1.3": 0.2906666666666667,
+  "naive_shac": 0.69,
+  "final_shac": 0.8573333333333333,
+  "leplanner": 0.9186666666666666
+ },
+ "random_pick_success": 0.27117975482461465,
+ "rewards": {
+  "mse@0.8": {
+   "pairwise_acc": 0.9335612811333736,
+   "pairwise_ci95": [
+    0.9303632228545818,
+    0.936890323316266
+   ],
+   "top1_success": 0.931909212283044,
+   "top1_ci95": [
+    0.9192256341789052,
+    0.9439252336448598
+   ],
+   "expert>naive_shac": 0.7058823529411765,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.8396946564885496,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.8840125391849529,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.85": {
+   "pairwise_acc": 0.9345125257078024,
+   "pairwise_ci95": [
+    0.9309793960791132,
+    0.9380297605457975
+   ],
+   "top1_success": 0.9492656875834445,
+   "top1_ci95": [
+    0.937917222963952,
+    0.9599465954606141
+   ],
+   "expert>naive_shac": 0.7625272331154684,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.8778625954198473,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9310344827586207,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.9": {
+   "pairwise_acc": 0.93429555691434,
+   "pairwise_ci95": [
+    0.9306502287123576,
+    0.9378774395746325
+   ],
+   "top1_success": 0.965287049399199,
+   "top1_ci95": [
+    0.9559412550066756,
+    0.9739652870493992
+   ],
+   "expert>naive_shac": 0.8366013071895425,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9236641221374046,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9529780564263323,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.93": {
+   "pairwise_acc": 0.9334334450405984,
+   "pairwise_ci95": [
+    0.9298989028645182,
+    0.9369769513283984
+   ],
+   "top1_success": 0.9759679572763685,
+   "top1_ci95": [
+    0.9672897196261683,
+    0.9833277703604807
+   ],
+   "expert>naive_shac": 0.9019607843137255,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9516539440203562,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9655172413793104,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.95": {
+   "pairwise_acc": 0.9324385607918438,
+   "pairwise_ci95": [
+    0.9286002059868563,
+    0.9360543168553442
+   ],
+   "top1_success": 0.9846461949265688,
+   "top1_ci95": [
+    0.9779706275033377,
+    0.9906542056074766
+   ],
+   "expert>naive_shac": 0.9520697167755992,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9694656488549618,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9749216300940439,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.97": {
+   "pairwise_acc": 0.9304423948483641,
+   "pairwise_ci95": [
+    0.9268933653641832,
+    0.9342015626534919
+   ],
+   "top1_success": 0.9906542056074766,
+   "top1_ci95": [
+    0.9853137516688919,
+    0.9946595460614153
+   ],
+   "expert>naive_shac": 0.9651416122004357,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9770992366412213,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9843260188087775,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.98": {
+   "pairwise_acc": 0.9290752304260136,
+   "pairwise_ci95": [
+    0.9253556895544304,
+    0.932888572120088
+   ],
+   "top1_success": 0.9946595460614153,
+   "top1_ci95": [
+    0.9906542056074766,
+    0.9979973297730307
+   ],
+   "expert>naive_shac": 0.9782135076252724,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9847328244274809,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9843260188087775,
+   "n_final_shac>naive_shac": 319
+  },
+  "mse@0.99": {
+   "pairwise_acc": 0.9272148873006695,
+   "pairwise_ci95": [
+    0.92383288999747,
+    0.9311523758596351
+   ],
+   "top1_success": 0.9966622162883845,
+   "top1_ci95": [
+    0.9933244325767691,
+    0.9993324432576769
+   ],
+   "expert>naive_shac": 0.9956427015250545,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.8": {
+   "pairwise_acc": 0.9418588092172385,
+   "pairwise_ci95": [
+    0.938700420398257,
+    0.9449318819829534
+   ],
+   "top1_success": 0.9699599465954606,
+   "top1_ci95": [
+    0.9619492656875834,
+    0.9786381842456608
+   ],
+   "expert>naive_shac": 0.8344226579520697,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9312977099236641,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9467084639498433,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.85": {
+   "pairwise_acc": 0.9403969434150778,
+   "pairwise_ci95": [
+    0.9371799886818666,
+    0.9438177615002239
+   ],
+   "top1_success": 0.9799732977303071,
+   "top1_ci95": [
+    0.9732977303070761,
+    0.9873164218958611
+   ],
+   "expert>naive_shac": 0.906318082788671,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9567430025445293,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9623824451410659,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.9": {
+   "pairwise_acc": 0.9374712159951389,
+   "pairwise_ci95": [
+    0.9339460864078037,
+    0.9410758991089824
+   ],
+   "top1_success": 0.9893190921228304,
+   "top1_ci95": [
+    0.9833110814419226,
+    0.9939919893190922
+   ],
+   "expert>naive_shac": 0.9629629629629629,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9720101781170484,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9780564263322884,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.93": {
+   "pairwise_acc": 0.9348214939374058,
+   "pairwise_ci95": [
+    0.9310090139360473,
+    0.9381371010574421
+   ],
+   "top1_success": 0.9939919893190922,
+   "top1_ci95": [
+    0.9899866488651535,
+    0.9973297730307076
+   ],
+   "expert>naive_shac": 0.9782135076252724,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9821882951653944,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9843260188087775,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.95": {
+   "pairwise_acc": 0.9325091972314609,
+   "pairwise_ci95": [
+    0.928866279989673,
+    0.9362569047407722
+   ],
+   "top1_success": 0.9953271028037384,
+   "top1_ci95": [
+    0.9913217623497997,
+    0.9986648865153538
+   ],
+   "expert>naive_shac": 0.9847494553376906,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.989821882951654,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9843260188087775,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.97": {
+   "pairwise_acc": 0.9296361487740392,
+   "pairwise_ci95": [
+    0.9255364194871363,
+    0.9330894072732748
+   ],
+   "top1_success": 0.9973297730307076,
+   "top1_ci95": [
+    0.9946595460614153,
+    0.9993324432576769
+   ],
+   "expert>naive_shac": 0.9956427015250545,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.989821882951654,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.98": {
+   "pairwise_acc": 0.9280995111747882,
+   "pairwise_ci95": [
+    0.9240897124624943,
+    0.9316554100896303
+   ],
+   "top1_success": 0.9986648865153538,
+   "top1_ci95": [
+    0.9966622162883845,
+    1.0
+   ],
+   "expert>naive_shac": 0.9978213507625272,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "charbonnier@0.99": {
+   "pairwise_acc": 0.9265182887254365,
+   "pairwise_ci95": [
+    0.9226554878302373,
+    0.9300878310579145
+   ],
+   "top1_success": 0.9986648865153538,
+   "top1_ci95": [
+    0.9966622162883845,
+    1.0
+   ],
+   "expert>naive_shac": 0.9978213507625272,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.8": {
+   "pairwise_acc": 0.945835761214669,
+   "pairwise_ci95": [
+    0.9429829375101859,
+    0.9489060899513071
+   ],
+   "top1_success": 0.9833110814419226,
+   "top1_ci95": [
+    0.9766355140186916,
+    0.9893190921228304
+   ],
+   "expert>naive_shac": 0.9368191721132898,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9669211195928753,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9623824451410659,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.85": {
+   "pairwise_acc": 0.9427158783681254,
+   "pairwise_ci95": [
+    0.9394845342025406,
+    0.9459014091077041
+   ],
+   "top1_success": 0.9913217623497997,
+   "top1_ci95": [
+    0.9853137516688919,
+    0.9959946595460614
+   ],
+   "expert>naive_shac": 0.971677559912854,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9770992366412213,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9749216300940439,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.9": {
+   "pairwise_acc": 0.9382450498125547,
+   "pairwise_ci95": [
+    0.9347961821179809,
+    0.9416347076685678
+   ],
+   "top1_success": 0.9939919893190922,
+   "top1_ci95": [
+    0.9899866488651535,
+    0.9973297730307076
+   ],
+   "expert>naive_shac": 0.9847494553376906,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9872773536895675,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9843260188087775,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.93": {
+   "pairwise_acc": 0.9347495308646732,
+   "pairwise_ci95": [
+    0.9310696132714176,
+    0.9379350944171038
+   ],
+   "top1_success": 0.9953271028037384,
+   "top1_ci95": [
+    0.9919893190921228,
+    0.9986648865153538
+   ],
+   "expert>naive_shac": 0.9912854030501089,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.989821882951654,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.987460815047022,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.95": {
+   "pairwise_acc": 0.9323541943499286,
+   "pairwise_ci95": [
+    0.9285103179280786,
+    0.935885084996321
+   ],
+   "top1_success": 0.9966622162883845,
+   "top1_ci95": [
+    0.9933244325767691,
+    0.9993324432576769
+   ],
+   "expert>naive_shac": 0.9934640522875817,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.989821882951654,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9905956112852664,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.97": {
+   "pairwise_acc": 0.9294188324928663,
+   "pairwise_ci95": [
+    0.925699892412743,
+    0.9329807391090359
+   ],
+   "top1_success": 0.9986648865153538,
+   "top1_ci95": [
+    0.9966622162883845,
+    1.0
+   ],
+   "expert>naive_shac": 0.9978213507625272,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.98": {
+   "pairwise_acc": 0.9279597619132128,
+   "pairwise_ci95": [
+    0.924475859403207,
+    0.9314089110656404
+   ],
+   "top1_success": 0.9986648865153538,
+   "top1_ci95": [
+    0.9966622162883845,
+    1.0
+   ],
+   "expert>naive_shac": 0.9978213507625272,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9937304075235109,
+   "n_final_shac>naive_shac": 319
+  },
+  "log@0.99": {
+   "pairwise_acc": 0.9263185520931049,
+   "pairwise_ci95": [
+    0.922547027472091,
+    0.9299914245704244
+   ],
+   "top1_success": 0.9986648865153538,
+   "top1_ci95": [
+    0.9959946595460614,
+    1.0
+   ],
+   "expert>naive_shac": 0.9978213507625272,
+   "n_expert>naive_shac": 459,
+   "leplanner>naive_shac": 0.9923664122137404,
+   "n_leplanner>naive_shac": 393,
+   "final_shac>naive_shac": 0.9968652037617555,
+   "n_final_shac>naive_shac": 319
+  }
+ }
+}

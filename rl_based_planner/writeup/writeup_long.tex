@@ -1,0 +1,198 @@
+\documentclass[9pt,twocolumn]{extarticle}
+
+\usepackage[margin=0.52in, top=0.52in, bottom=0.52in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=blue!60!black, urlcolor=blue!60!black}
+\newcommand{\TBD}[1]{\textcolor{red}{\textbf{TBD}}}
+\setlength{\columnsep}{0.20in}
+\setlength{\parskip}{1.8pt}
+\titlespacing*{\section}{0pt}{5.5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{3.5pt}{1pt}
+\captionsetup{font=footnotesize, labelfont=bf, skip=2.5pt}
+
+\title{\vspace{-1.4em}\large\bfseries Reward-Only Model-Based RL Through a Frozen LeWorldModel:\\
+Horizon Scaling, World-Model Exploitation, and Controlled Comparison to LePlanner\vspace{-0.5em}}
+\author{\normalsize Om Naphade \quad\small General Autonomy Take-Home \quad Code: \href{https://github.com/code-omnitrix/RL-Based-LePlanner}{\texttt{github.com/code-omnitrix/RL-Based-LePlanner}}}
+\date{\vspace{-1.6em}}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Abstract.}
+We train reward-only goal-reaching controllers---first-order SHAC and zeroth-order PPO---entirely inside frozen LeWorldModel (LeWM) latent predictors on PushT and TwoRooms, without offset-indexed arrival--hold losses or iterative refinement. With LePlanner's $5$-block ($25$-action) rollout window, a $0.67\text{M}$-parameter reactive MLP trained with a Charbonnier latent reward, $\gamma{=}0.97$, a TD critic, and a frozen action-support penalty reaches goals from reward alone: $84\%$ on PushT at $25$ actions and $58\%/52\%$ at $100/125$ actions; $98$--$100\%$ on TwoRooms. Two real-simulator audits show why the naive recipe ($56\%$) fails: its reward sometimes prefers rush-and-stall failures, and, more often, the policy exploits LeWM (imagined distance $0.36$ for failures that really end at $0.98$). \textbf{Trained on the same goal distribution} (goals up to $100$ actions away), LePlanner scores $90/78/68/66\%$ at PushT goal distances $25/50/100/125$ vs.\ SHAC's $84/64/58/52\%$---numerically ahead at every distance, significantly at none. On PushT, the far-goal gains over the original LePlanner ($+34$\,pts at $100$ actions) come from far-goal training, not RL; on TwoRooms the same control drops LePlanner to $48\%$ at $75$ actions, so SHAC's $98\%$ stands. RL does deliver a policy with zero world-model calls at deployment ($92$ vs.\ $171$\,ms per $50$-env decision, mostly image encoding) that trains in $51$ vs.\ $108$\,min. Its costs: worse goal holding on PushT ($43\%$ vs.\ $68\%$), a critic that diverged without a value cap, and a support model still needed at long horizons ($58\%\to 40\%$ without it, $p{=}0.035$).
+
+\section{Setup: A Latent MDP Inside the Frozen World Model}
+
+\noindent\textbf{Latent MDP.}
+Both SHAC and PPO train in an identical vectorized GPU environment wrapping the frozen LeWM predictor $P$ (one step $=$ one $5$-action block, $A{=}10$). State $s_t{=}(C_t, b_{\text{past},t}, z_G)\in\mathbb{R}^{788}$ concatenates $N{=}3$ context latents, $2$ past action blocks, and goal latent $z_G{=}E(o_G)$, matching LePlanner's inputs. Actor $\pi_\theta$ and critic $V_\phi$ are $3$-layer \texttt{LayerNorm--512--ELU--512--ELU} MLPs ($0.67\text{M}$ params each vs.\ LePlanner's $6.8\text{M}$). Actions use LePlanner's exact $\tanh$-bounded normalized box. The simulator is never touched during training. At test time, $\pi_\theta$ maps the encoded frames to an action with \textbf{zero} predictor calls (vs.\ LePlanner's $(K{+}1)H{=}20$ transitions/replan).
+
+\noindent\textbf{The naive baseline.}
+Our first attempt (\emph{naive SHAC}) followed SuperMimic's recipe directly: negative latent MSE $r_{t+1}{=}-d_{t+1}$ with $d{=}\frac{1}{D}\|\hat{z}-z_G\|_2^2$, $\gamma{=}0.9$, and no support penalty. It converged cleanly in imagination (mean imagined final distance $0.063$) yet scored only \textbf{56\%} on PushT at $25$ actions, $40$\,pts below LePlanner ($p{<}0.0001$). A latent reward can fail in two distinct ways: the reward can \emph{rank} trajectories wrongly even with perfect predictions, or the world model can \emph{predict} wrongly, so the policy optimizes the right reward on the wrong trajectory. We separated the two with two audits in the real PushT simulator, each from exact dataset states with goals $25$ actions ahead.
+
+\section{Why Naive Latent RL Fails: Two Real-Simulator Audits}
+
+\noindent\textbf{Audit 1: does the reward rank real outcomes correctly?}
+For $1{,}498$ start/goal pairs we executed $22$ action sequences each (expert, expert plus noise, stopped early, re-timed, and the three trained policies), then held still for $25$ steps. Every reward was scored on encoded \emph{real} frames, so world-model error cannot enter. The key question is the $459$ pairs where the expert succeeds and naive SHAC fails: does the reward prefer the failure? Squared distance at $\gamma{=}0.9$ does so in \textbf{16\%} of them (Fig.~\ref{fig:audit}). These failures are \emph{rush-and-stall}: naive SHAC closes most of the distance in two blocks ($d$: $1.50\to0.24$) and stalls at $d{\approx}0.16$, just outside the $20$\,px$/20^\circ$ tolerance, while the expert arrives later but lands ($d{=}0.005$). At $\gamma{=}0.9$ the early lead outweighs the final precision, which squared distance values little (its gradient vanishes as $d\to0$). Each fix helps on its own and they compound: Charbonnier alone cuts the wrong preferences to $3.7\%$, $\gamma{=}0.97$ alone to $3.5\%$, both together to $0.4\%$. But the reward explains only a minority of naive SHAC's failures. In the other $84\%$, every reward correctly prefers the expert; those failures end far from the goal (median real $d{\approx}0.8$). That points at the world model.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{fig_reward_audit.pdf}
+\vspace{-14pt}
+\caption{\textbf{Audit 1: reward ranking on real frames.} Left: \% of the $459$ pairs (expert succeeds, naive SHAC fails) where the discounted return prefers the failure. Dashed lines mark naive ($0.9$) and final ($0.97$) discounts. Right: mean real $d$ on the $75$ pairs squared/$\gamma{=}0.9$ gets wrong: rush-and-stall vs.\ arrive-and-land.}
+\label{fig:audit}
+\vspace{-8pt}
+\end{figure}
+
+\noindent\textbf{Audit 2: where does LeWM's imagination go wrong?}
+For $800$ further pairs we executed $17$ action sequences twice from the same initial state: once in the simulator, and once in LeWM, rolled forward autoregressively exactly as in SHAC training (policy actions replayed open-loop). Because actions and initial state are identical, any discrepancy is attributable to model error. Four regularities emerge (Fig.~\ref{fig:model}).
+\textbf{(i) Error compounds with horizon:} each prediction is conditioned on the previous one, so small one-step errors accumulate over the rollout.
+\textbf{(ii) Off-support actions are less predictable, but not systematically biased:} prediction error grows steadily as actions depart from the expert distribution on which LeWM was trained, yet at matched real outcomes off-support sequences are no more likely to appear closer to the goal than in-support ones.
+\textbf{(iii) Goal distances are compressed toward the middle:} LeWM imagines distant outcomes as somewhat closer than they are and near-perfect outcomes as somewhat worse, so it cannot resolve the final precision PushT's success criterion demands.
+\textbf{(iv) Optimization selects for model error:} although the model's errors are unbiased in aggregate, a policy trained to maximize imagined return preferentially discovers the actions the model overrates. Its failures therefore concentrate where imagination is most optimistic: naive SHAC's failed trajectories appear close to the goal in imagination ($d{=}0.36$) while ending far from it in reality ($0.98$). Scripted sequences with equally poor outcomes show no comparable gap, because they were not selected for appearing favorable. This is an instance of the winner's curse: choosing the best of many noisy estimates tends to choose an overestimate. The support penalty mitigates it by restricting the policy to the region where the model's estimates are least noisy.
+Imagination remains a reliable judge in aggregate, ordering candidate trajectories nearly as reality does, but is far less reliable at identifying the single best candidate---precisely the decision an optimizer makes.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{fig_model_error.pdf}
+\vspace{-14pt}
+\caption{\textbf{Audit 2: same actions, imagined vs.\ real ($800$ pairs, $13{,}600$ rollouts).} Left: five-block prediction error vs.\ the frozen density model's support score (dotted: expert actions). Right: median imagined vs.\ real final distance by action source (dotted: exact). Policy failures far from the goal look much closer in imagination than scripted ones.}
+\label{fig:model}
+\vspace{-8pt}
+\end{figure}
+
+\noindent\textbf{Implication.} Audit 1 motivates the reward shape and discount; Audit 2 motivates the support penalty, because off-support predictions are \emph{noisy} (not biased) and an unconstrained optimizer exploits that noise.
+
+\section{Final Reward and Optimizers}
+
+\noindent\textbf{Final task-agnostic reward.}
+All behavior comes from a latent-space reward (no simulator state):
+\begin{equation}
+\begin{aligned}
+r_{t+1} &= -\!\left(\sqrt{d_{t+1}+\delta^2}-\delta\right) - \lambda_{\text{sup}}\, h_t^2,\\
+h_t &= \max\!\big(0,\,-\tfrac{1}{A}\log\beta_\psi(b_t\mid C_t)-c_{95}\big),
+\end{aligned}
+\label{eq:reward}
+\end{equation}
+with $\delta{=}0.05$ and $\gamma{=}0.97$; $\beta_\psi$ is LePlanner's frozen density model of expert actions and $c_{95}$ its calibrated $95$th-percentile threshold. Because $r_{\text{dist}}\le 0$ peaks uniquely at $d{=}0$, discounting alone induces promptness (arriving sooner banks more near-zero rewards) and holding (leaving the goal costs every future step), without LePlanner's goal-offset indexing. The Charbonnier transform behaves like $-d/2\delta$ near the goal and like $-\sqrt{d}$ far away: the last bit of precision stays valuable, far-goal gradients stay bounded, and the reward is smooth at $d{=}0$. A log reward ($-\log(d{+}0.02)$) tied Charbonnier on PushT near goals ($84\%$ vs.\ $80\%$, $p{=}0.63$) but left expert support more often ($40\%$ vs.\ $26\%$ of first action blocks) due to $6\times$ steeper gradients. Because a one-step off-support shortcut is repaid every later step, worth up to $\frac{1}{1-\gamma}{\approx}33\times$ its one-step gain, $\lambda_{\text{sup}}$ had to rise from LePlanner's $0.01$ to $1.0$ on PushT ($0.3$ on TwoRooms), chosen in a 500-step probe.
+
+\noindent\textbf{SHAC objective.}
+Each update draws $512$ fresh starts (context, past blocks, goal $1$--$Q_{\max}$ blocks ahead) from the dataset latents and rolls the actor through the frozen predictor for $H{=}5$ blocks, keeping the computation graph. The actor maximizes
+\begin{equation}
+J(\theta)=\textstyle\sum_{t=0}^{H-1}\gamma^t r_{t+1} + \gamma^H V_{\bar\phi}(s_H),
+\label{eq:shac}
+\end{equation}
+by backpropagation through time: through each reward into the predicted latents, through $P$ into every earlier action, and through the target critic into $s_H$ (its weights are frozen in this step). The critic then regresses $V_\phi(s_t)$, $t{<}H$, on detached TD($\lambda$) targets, $G_t{=}r_{t+1}{+}\gamma[(1{-}\lambda)V_{\bar\phi}(s_{t+1}){+}\lambda G_{t+1}]$, $G_H{=}V_{\bar\phi}(s_H)$, $\lambda{=}0.95$, $5$ steps per update. The target critic tracks it as $\bar\phi\leftarrow0.2\,\bar\phi+0.8\,\phi$, a light smoothing rather than a slow target. With probability $0.25$ the context is padded the way it is at the start of an evaluation episode.
+
+\noindent\textbf{Value cap: why the critic diverged.}
+Our first uncapped Charbonnier run was the best policy so far at $16\text{k}$ steps (imagined return $-5.2$, critic loss $0.045$) and then ran away within $1{,}000$ steps: critic loss $0.1\to4.7{\times}10^4$, imagined return \emph{positive} by step $16.8\text{k}$, and $+5{\times}10^5$ by $20\text{k}$, although every reward is $\le0$. Equation~\eqref{eq:shac} differentiates through $V$ with respect to its input, so the actor actively searches for states the critic overvalues. The TD targets then bootstrap from those inflated values, the critic learns to rate earlier states highly too, and the loop feeds itself. By then the policy had abandoned the goal (final $d$ $0.03\to1.6$) and the support (violations $23\%\to100\%$): five rewards summing to ${\approx}{-}85$ were outvoted by $V(s_5){\approx}{+}5.9{\times}10^5$. Since no discounted return can exceed $r_{\max}/(1{-}\gamma){=}0$, we parameterize $V(s){=}-\mathrm{softplus}(\text{raw})$: exact by construction, smooth (no dead gradient), and it removes only the runaway direction. No capped run diverged.
+
+\noindent\textbf{Critic warmup (TwoRooms).}
+On TwoRooms the latent signal one block ahead is weak ($d{=}1.48$ one block from the goal vs.\ $1.93$ for random pairs), and the untrained critic's gradients (values ${\approx}{-}42$) swamped it. The actor therefore trains on the five-block reward alone for its first $500$ steps while the critic fits; no curriculum was needed.
+
+\noindent\textbf{PPO.}
+PPO runs batched $5$-block rollouts in the same GPU environment for exactly SHAC's wall-clock time ($51.0$\,min PushT, $50.4$\,min TwoRooms), with learning rate $10^{-4}$, $2$ epochs, and entropy $10^{-3}$. A stabilized variant adds a policy-std floor $\sigma_{\min}{=}0.1$ and KL early stopping (target $0.02$).
+
+\section{Real-Simulator Results and Ablations}
+
+All evaluations use $50$ episodes (seed $42$) with the same start/goal pairs for every method, paired exact McNemar tests, replanning after every block, and a step budget of twice the goal distance. Goal distance (``@25'' etc.) is in environment actions. All RL runs use a $5$-block rollout window. \emph{Near goals}: trained on goals up to $5$ blocks ($25$ actions), as LePlanner was. \emph{Far goals}: up to $20$ blocks ($100$ actions) on PushT, $15$ ($75$) on TwoRooms. TwoRooms episodes cap at $101$ steps, so its farthest test goal is $75$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{fig1_horizon_comparison.pdf}
+\caption{\textbf{Real-simulator success vs.\ goal distance (50 paired episodes, replanning every block, budget $=2\times$ distance).} Left: PushT. Right: TwoRooms. All methods use a $5$-block ($25$-action) rollout window. Trained on the same far goals as SHAC, LePlanner is numerically ahead of SHAC at every PushT distance (none significant), but on TwoRooms (terminal-only loss) it falls below the original.}
+\label{fig:main}
+\vspace{-6pt}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\caption{\textbf{Real-simulator scoreboard (50 paired episodes, seed 42, replanning every block, RTX 5080).} $^{*}$Exact McNemar $p{<}0.05$ vs.\ original LePlanner; $^{\dagger}p{<}0.05$ vs.\ SHAC, far goals. Training goals: near $=$ up to $25$ actions; far $=$ up to $100$ (PushT) / $75$ (TwoRooms). Inference time is ms per batched 50-env decision, including image encoding.}
+\label{tab:results}
+\begin{tabular}{@{}ll|cccc|ccc|cc@{}}
+\toprule
+& & \multicolumn{4}{c|}{\textbf{PushT Success (\%)}} & \multicolumn{3}{c|}{\textbf{TwoRooms Success (\%)}} & \textbf{Train} & \textbf{Infer.} \\
+\textbf{Method} & \textbf{Training goals} & @25 & @50 & @100 & @125 & @25 & @50 & @75 (cross-room) & (min) & (ms) \\
+\midrule
+LePlanner (original) & near & \textbf{96} & 68 & 24 & 20 & 98 & 88 & 78 (26/37) & 89 & 171 \\
+\textbf{LePlanner} & far & 90 & \textbf{78} & \textbf{68}$^{*}$ & \textbf{66}$^{*}$ & 64$^{*\dagger}$ & 58$^{*\dagger}$ & 48$^{*\dagger}$ (16/37) & 108\,/\,82 & 171 \\
+\midrule
+Naive SHAC (MSE, $\gamma{=}0.9$, no support) & near & 56$^{*\dagger}$ & 42$^{*\dagger}$ & 6$^{*\dagger}$ & 0$^{*\dagger}$ & --- & --- & --- & 48 & 92 \\
+SHAC & near & 80$^{*}$ & 44$^{*\dagger}$ & 12$^{\dagger}$ & 6$^{\dagger}$ & --- & --- & --- & 53 & 92 \\
+SHAC, no support & near & 78$^{*}$ & 46$^{*}$ & 12$^{\dagger}$ & 4$^{*\dagger}$ & --- & --- & --- & 51 & 92 \\
+\midrule
+\textbf{SHAC} & far & 84 & 64 & 58$^{*}$ & 52$^{*}$ & \textbf{100} & 98 & \textbf{98}$^{*}$ (36/37) & 51 & \textbf{92} \\
+SHAC, no support & far & 80$^{*}$ & 56 & 40$^{\dagger}$ & 36 & --- & --- & --- & 51 & 92 \\
+SHAC, no critic & far & 82$^{*}$ & 62 & 18$^{\dagger}$ & 24$^{\dagger}$ & 100 & 98 & 98$^{*}$ (36/37) & 50 & 92 \\
+PPO & far & 70$^{*}$ & 58 & 42 & 30$^{\dagger}$ & 100 & \textbf{100}$^{*}$ & 98$^{*}$ (36/37) & 51 & 92 \\
+PPO, stabilized ($\sigma_{\min}{=}0.1$, KL stop) & far & 62$^{*\dagger}$ & 52 & 30$^{\dagger}$ & 30$^{\dagger}$ & --- & --- & --- & 51 & 92 \\
+\bottomrule
+\multicolumn{11}{@{}l@{}}{\tiny Same-room TwoRooms goals are $100\%$ for all but far-goal LePlanner. TwoRooms LePlanner (both rows) uses a terminal-only loss, not arrival--hold. ``---'': not evaluated.}
+\end{tabular}
+\vspace{-6pt}
+\end{table*}
+
+\noindent\textbf{Far-Goal Training, Not RL, Explains the PushT Gains---but Not TwoRooms.}
+Against the original LePlanner, SHAC trained on far goals appears to dominate past $25$ actions: \textbf{58\% vs.\ 24\%} at PushT @100 ($p{=}0.0009$), \textbf{52\% vs.\ 20\%} at @125 ($p{=}0.0009$), and \textbf{98\% vs.\ 78\%} at TwoRooms @75 ($p{=}0.002$). But SHAC trained on near goals trails LePlanner at every distance ($80/44/12/6\%$ vs.\ $96/68/24/20\%$). The reverse control---training LePlanner on the same far goals (its loss reduces to $d_5$ for goals beyond $5$ blocks, keeping arrival--hold within $5$)---raises LePlanner to \textbf{90/78/68/66\%} ($+44/+46$\,pts at @100/@125, $p{<}0.0001$), $6$--$14$\,pts ahead of SHAC at every distance (none significant; $p{=}0.12$--$0.51$). On TwoRooms, LePlanner (terminal-only loss, not arrival--hold) trained on far goals gets \emph{worse}: $64/58/48\%$ ($p{\le}10^{-4}$), failing $33$--$38\%$ of same-room goals by stalling near the goal, like terminal-only LePlanner on PushT. SHAC's TwoRooms lead holds against both variants; far-goal arrival--hold is untested.
+
+\noindent\textbf{The Critic Is Necessary for SHAC, but Not for LePlanner.}
+With far-goal training, removing SHAC's critic collapses PushT @100 by \textbf{40 points} ($58\%\to 18\%$) and @125 by $28$ ($52\%\to 24\%$), yet far-goal LePlanner reaches $68\%/66\%$ with no critic. One untested hypothesis is loss placement: for goals beyond $5$ blocks LePlanner's loss is $d_5$ alone, with zero penalty on blocks $1$--$4$, so the plan may detour freely before block $5$, whereas dense per-step reward without $V(s_5)$ penalizes any early detour. Architecture was not controlled.
+
+\noindent\textbf{Long-Horizon Exploitation: Support Is Still Required.}
+At PushT @25, removing the support penalty barely changes success ($80\%\to 78\%$ near goals, $84\%\to 80\%$ far), mirroring LePlanner's own near-goal ablation. At PushT @100, however, removing it drops far-goal SHAC from \textbf{58\% to 40\%} ($p{=}0.035$) \emph{while imagined distances improve}. This is Audit~2's winner's curse at scale: over $20$--$40$ replans the unconstrained policy keeps finding off-support actions whose noisy predictions happen to look good. Near the goal there are few such opportunities; far from it there are many.
+
+\noindent\textbf{First-Order SHAC vs.\ Zeroth-Order PPO.}
+At matched $51$-min wall-clock, SHAC beats PPO at every PushT distance ($84/64/58\%$ vs.\ $70/58/42\%$) despite PPO processing $1.7\times$ more transitions. PPO's policy std collapsed ($0.37\to 0.05$) and its clip fraction reached $0.4$; the stabilized PPO fixed both yet scored lower still, $62/52/30\%$ (SHAC significantly ahead at @25/@100). With both PPO variants losing, tuning is an unlikely explanation, though we tried only two.
+
+\noindent\textbf{Speed, Open-Loop Execution, and Holding.}
+Removing all $20$ predictor calls cuts batched $50$-env decision latency from $171$\,ms to \textbf{92\,ms}. Executing whole $5$-block plans open-loop costs SHAC $2$\,pts and LePlanner $8$ (neither significant). However, on PushT SHAC stays inside tolerance after first arrival in only \textbf{43\%} of episodes vs.\ \textbf{68\%} for LePlanner. Without an explicit hold term, holding must come from the reward, and Audit~2 shows imagination is least informative exactly there: it cannot distinguish $d{=}0.01$ from $d{=}0.07$.
+
+\noindent\textbf{Caveats.}
+Each RL run is a single seed ($n{=}50$, $2$\,pts per episode, so differences under ${\sim}14$\,pts are rarely significant); LePlanner varies across GPU runs ($96/92/94\%$ at @25). The random PushT split puts all $185$ base demos in both train and validation, so cached validation distances are optimistic. The audits cover PushT only, at a $5$-block horizon; Audit~2 replays policy actions open-loop, which understates the compounding a policy adds by reacting to its own predictions, and its LePlanner/final-SHAC failure bins are small ($n{=}15$--$18$).
+
+\section{Moving Parts and Cost vs.\ LePlanner}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.3pt}
+\caption{\textbf{Moving parts, sensitivity, and compute} (costs and sensitivity measured on PushT).}
+\label{tab:parts}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Component} & \textbf{LePlanner} & \textbf{SHAC} & \textbf{Verdict} \\
+\midrule
+World model + latent dist. & yes & yes (Charb.) & Kept \\
+Action-support model & $\lambda{=}0.01$ & $\lambda{=}1.0/0.3$ & \textbf{Kept}$^{\dagger}$ \\
+Arrival--hold loss & yes & $\gamma$, Charb. & \textbf{Removed}$^{\ddagger}$ \\
+Refinement transformer & $6.8$M, $20$ calls & $0.67$M, $0$ calls & \textbf{Removed} \\
+TwoRooms warm-start & curriculum & critic warmup & \textbf{Swapped} \\
+Critic + target + cap & --- & yes & \textbf{Added} \\
+Objective sensitivity & $52{\to}94\%$ & $56{\to}84\%$ & \textbf{Both high} \\
+\midrule
+Train / infer.\ (50 envs) & $108$\,min / $171$\,ms & \textbf{51\,min / 92\,ms} & $2.1\times$ / $1.9\times$ \\
+\bottomrule
+\multicolumn{4}{@{}p{\columnwidth}@{}}{\tiny Calls: world-model predictor calls per decision. $^{\dagger}$Unneeded near the goal on PushT ($80{\to}78\%$); load-bearing at far PushT goals ($58{\to}40\%$, $p{=}0.035$). $^{\ddagger}$Holding must then come from the reward; weaker on PushT ($43\%$ vs.\ $68\%$). Sensitivity: terminal$\to$arrival--hold loss; MSE/$\gamma{=}0.9\to$Charbonnier/$\gamma{=}0.97$. Train time at equal 20k steps, not wall-clock matched. LePlanner needed no curriculum on PushT.}
+\end{tabular}
+\vspace{-6pt}
+\end{table}
+
+Reward-only RL \textbf{eliminates} LePlanner's refinement transformer, deep supervision, offset-indexed loss, explicit hold term, and all test-time predictor rollouts (Table~\ref{tab:parts}). It \textbf{does not eliminate} the frozen world model, the latent metric, dataset goal sampling, or the support model, and it \textbf{adds} a critic stack that diverged without its cap. LePlanner holds goals better; RL is $2.1\times$ cheaper to train and $1.9\times$ faster to run.
+
+\noindent\textbf{What we learned.}
+\textbf{(1) The objective matters more than the optimizer.} Both methods swung by $30$--$40$\,pts on objective details (terminal vs.\ arrival--hold for LePlanner; reward shape and $\gamma$ for SHAC), while SHAC vs.\ PPO at matched compute was a $6$--$16$\,pt difference.
+\textbf{(2) The training-goal distribution is the largest lever for horizon scaling.} Far-goal training lifted both methods by $30$--$45$\,pts at $100$--$125$ actions; RL by itself did not.
+\textbf{(3) Reward design should be audited on real outcomes, not imagined ones.} Imagined returns rank trajectories well (Spearman $0.91$) yet pick the real best only a third of the time, and the ranking errors that matter (rush-and-stall) are invisible in training curves.
+\textbf{(4) A frozen world model's main failure mode is noise that optimizers select, not systematic bias.} Off-support predictions are $3\times$ noisier but unbiased on average; a policy that is free to leave the support finds the lucky errors. The support penalty is what keeps a reward-only policy honest at long horizons.
+\textbf{(5) Precision near the goal is the shared bottleneck:} LeWM cannot tell $d{=}0.01$ from $d{=}0.07$; LePlanner's hold term compensates better than discounting alone.
+
+\end{document}
